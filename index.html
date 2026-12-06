@@ -1164,6 +1164,7 @@ html.cs-ref #chat .r.rf>.m:not(.pic):not(.pay):not(.emo):not(.poll):not(.dots){f
     <button class="plus" id="plus" aria-label="更多功能"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
     <div class="field">
       <textarea id="ta" rows="1" placeholder="输入消息" enterkeyhint="send" inputmode="text" autocapitalize="sentences" autocomplete="off" spellcheck="true"></textarea>
+      <button class="act" id="mic" aria-label="语音输入"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#8e8e93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
       <button class="act" id="stk" aria-label="表情包"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#8e8e93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 0-8 8c4.4 0 8-3.6 8-8z"/><path d="M20 12h-4a4 4 0 0 0-4 4v4"/><path d="M9 10h.01M15 10h.01"/></svg></button>
       <button class="act" id="cam" aria-label="图片"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#8e8e93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.6-2.4h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
     </div>
@@ -1462,7 +1463,7 @@ html.cs-ref #chat .r.rf>.m:not(.pic):not(.pay):not(.emo):not(.poll):not(.dots){f
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
-const DEF_CFG={minDelay:30,maxDelay:120,cardMin:1,cardMax:3,emojiMix:true,patProb:13,quoteProb:20,callProb:5,callRejectProb:20,stickerProb:20,emojiProb:20,spliceOn:true,readOn:true,spliceProb:30,spliceMin:2,spliceMax:3,readProb:10,pollMin:3,pollMax:10,momLikeProb:80,momCommentProb:60,momReplyProb:60,momMin:20,momMax:300,momDaily:1,momentsOn:true,idleMin:10,listenSwitchProb:5,listenChatProb:35,callMinDelay:1,callMaxDelay:4,callCardMin:1,callCardMax:2,callEmojiProb:20,callSpliceProb:30,statusOn:true,statusHours:6,statusProb:100,transferOn:true,transferProb:5,transferAcceptProb:80,transferMin:3,transferMax:15,transferAmtMin:1,transferAmtMax:200};
+const DEF_CFG={minDelay:30,maxDelay:120,cardMin:1,cardMax:3,emojiMix:true,patProb:13,quoteProb:20,callProb:5,callRejectProb:20,stickerProb:20,emojiProb:20,spliceOn:true,readOn:true,spliceProb:30,spliceMin:2,spliceMax:3,readProb:10,reactProb:25,pollMin:3,pollMax:10,momLikeProb:80,momCommentProb:60,momReplyProb:60,momMin:20,momMax:300,momDaily:1,momentsOn:true,idleMin:10,listenSwitchProb:5,listenChatProb:35,callMinDelay:1,callMaxDelay:4,callCardMin:1,callCardMax:2,callEmojiProb:20,callSpliceProb:30,statusOn:true,statusHours:6,statusProb:100,transferOn:true,transferProb:5,transferAcceptProb:80,transferMin:3,transferMax:15,transferAmtMin:1,transferAmtMax:200};
 const G={contacts:[],cur:null,cards:[],groups:[{id:'public',name:'公共（未分组）',enabled:true}],cardSeq:1,polls:[],skin:{bm:'',bmc:'',bt:'',btc:'',br:0,fs:0,css:'',tg:'both',notail:false},skins:[],sys:{keepAlive:false,notify:false}};
 const ctOf=id=>G.contacts.find(c=>c.id===id);
 const cur=()=>ctOf(G.cur);
@@ -1537,6 +1538,7 @@ function render(keep){
       if(m.mine){if(ts)r.append(ts);r.append(e,av)}
       else{r.append(av,e);if(ts)r.append(ts)}
     }else{r.append(e)}
+    if(m.react&&m.react.e){const rx=document.createElement('i');rx.className='rx';rx.textContent=m.react.e;rx.title='点一下删除这个表情';e.append(rx);r.classList.add('hasrx')}
     c.append(r);
   }
   if(rt(ct).typing){const REF2=S.skin.layout==='ref';if(!REF2)c.append(grpHead(false,Date.now()));const r=h('div','r theirs first last'),d=h('div','m dots');d.innerHTML='<i></i><i></i><i></i>';if(REF2){r.classList.add('rf');r.append(mkAv(false),d)}else r.append(d);c.append(r)}
@@ -1660,6 +1662,27 @@ async function vEnd(doSend){
   ['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,rel,true));
 })();
 
+/* ========== 语音输入：点话筒说话，自动转成文字放进输入框 ========== */
+(function(){
+  const mic=$('mic');if(!mic)return;
+  let sr=null,on=false,base='',fin='';
+  const put=t=>{ta.value=base+t;fit(true);toggle()};
+  function stop(){on=false;mic.classList.remove('on');if(sr){const r=sr;sr=null;r.onend=null;try{r.stop()}catch(e){}}if(fin)put(fin)}
+  mic.addEventListener('pointerdown',e=>e.preventDefault());
+  mic.onclick=async()=>{
+    if(on){stop();return}
+    if(!SRC){toast('当前浏览器不支持语音识别，可以长按输入框录语音');return}
+    try{const st=await navigator.mediaDevices.getUserMedia({audio:true});st.getTracks().forEach(t=>t.stop())}catch(e){toast('无法使用麦克风，请检查权限');return}
+    base=ta.value&&!/\s$/.test(ta.value)?ta.value+' ':ta.value;fin='';
+    const r=new SRC();r.lang='zh-CN';r.continuous=true;r.interimResults=true;
+    r.onresult=ev=>{let f='',i='';for(let k=0;k<ev.results.length;k++){const x=ev.results[k];(x.isFinal?(f+=x[0].transcript):(i+=x[0].transcript))}fin=f;put(f+i)};
+    r.onerror=ev=>{if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){toast('没有语音识别权限');stop()}};
+    r.onend=()=>{if(on&&sr===r){base=ta.value;fin='';try{r.start()}catch(e){stop()}}};
+    try{r.start();sr=r;on=true;mic.classList.add('on')}catch(e){toast('语音识别启动失败')}
+  };
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&on)stop()});
+})();
+
 /* 设置 */
 $('more').onclick=()=>{$('fName').value=S.profile.name;$('fUid').value=S.profile.uid||'';$('fMy').value=S.profile.myName||'我';$('sheet').hidden=false};
 function pickFiles(max,q,cb){
@@ -1766,7 +1789,7 @@ $('sheetPlus').querySelectorAll('button').forEach(b=>b.onclick=()=>{
 });
 
 /* 回复设置：改完立即保存 */
-const FIELDS=[['minDelay','对方回复最快（秒）',1,3600],['maxDelay','对方回复最慢（秒）',1,3600],['cardMin','每次回复字卡最少张数',1,10],['cardMax','每次回复字卡最多张数',1,10],['patProb','对方拍一拍概率 %',0,100],['callProb','对方主动来电概率 %',0,100],['callRejectProb','对方拒接我的电话概率 %',0,100],['quoteProb','对方引用我的消息概率 %',0,100],['stickerProb','对方回复变成表情包的概率 %',0,100],['emojiProb','对方回复变成 Emoji 的概率 %',0,100],['spliceProb','对方拼字卡概率 %',0,100],['spliceMin','拼字卡最少拼几句',2,10],['spliceMax','拼字卡最多拼几句',2,10],['readProb','对方已读不回概率 %',0,100],['pollMin','对方最快几秒做出选择',1,3600],['pollMax','对方最慢几秒做出选择',1,3600],['momLikeProb','对方给我的动态点赞概率 %',0,100],['momCommentProb','对方评论我的动态概率 %',0,100],['momReplyProb','对方回复我的评论概率 %',0,100],['momMin','对方最快几秒来互动',1,86400],['momMax','对方最慢几秒来互动',1,86400],['momDaily','对方一天最多主动发几条动态（0=不发）',0,10],['idleMin','聊天页无操作几分钟后对方主动发消息（0=关闭）',0,1440],['listenSwitchProb','一起听时对方切歌概率',0,100],['listenChatProb','一起听时对方主动聊天概率',0,100],['callMinDelay','通话中对方回复最快（秒）',1,60],['callMaxDelay','通话中对方回复最慢（秒）',1,60],['callCardMin','通话每次回复字卡最少张数',1,10],['callCardMax','通话每次回复字卡最多张数',1,10],['callEmojiProb','通话回复变成 Emoji 的概率 %',0,100],['callSpliceProb','通话回复拼字卡概率 %',0,100],['statusHours','对方每隔几小时换一次状态',1,720],['statusProb','到点后真的换状态的概率 %',0,100],['transferProb','对方主动转账概率 %',0,100],['transferAcceptProb','对方收下我转账的概率 %',0,100],['transferMin','对方处理我的转账最快（秒）',1,3600],['transferMax','对方处理我的转账最慢（秒）',1,3600],['transferAmtMin','对方转账金额最小（元）',1,99999],['transferAmtMax','对方转账金额最大（元）',1,99999]];
+const FIELDS=[['minDelay','对方回复最快（秒）',1,3600],['maxDelay','对方回复最慢（秒）',1,3600],['cardMin','每次回复字卡最少张数',1,10],['cardMax','每次回复字卡最多张数',1,10],['patProb','对方拍一拍概率 %',0,100],['callProb','对方主动来电概率 %',0,100],['callRejectProb','对方拒接我的电话概率 %',0,100],['quoteProb','对方引用我的消息概率 %',0,100],['stickerProb','对方回复变成表情包的概率 %',0,100],['emojiProb','对方回复变成 Emoji 的概率 %',0,100],['spliceProb','对方拼字卡概率 %',0,100],['spliceMin','拼字卡最少拼几句',2,10],['spliceMax','拼字卡最多拼几句',2,10],['readProb','对方已读不回概率 %',0,100],['reactProb','对方给我的每段消息贴表情概率 %（每段最多贴一条，也可能不贴）',0,100],['pollMin','对方最快几秒做出选择',1,3600],['pollMax','对方最慢几秒做出选择',1,3600],['momLikeProb','对方给我的动态点赞概率 %',0,100],['momCommentProb','对方评论我的动态概率 %',0,100],['momReplyProb','对方回复我的评论概率 %',0,100],['momMin','对方最快几秒来互动',1,86400],['momMax','对方最慢几秒来互动',1,86400],['momDaily','对方一天最多主动发几条动态（0=不发）',0,10],['idleMin','聊天页无操作几分钟后对方主动发消息（0=关闭）',0,1440],['listenSwitchProb','一起听时对方切歌概率',0,100],['listenChatProb','一起听时对方主动聊天概率',0,100],['callMinDelay','通话中对方回复最快（秒）',1,60],['callMaxDelay','通话中对方回复最慢（秒）',1,60],['callCardMin','通话每次回复字卡最少张数',1,10],['callCardMax','通话每次回复字卡最多张数',1,10],['callEmojiProb','通话回复变成 Emoji 的概率 %',0,100],['callSpliceProb','通话回复拼字卡概率 %',0,100],['statusHours','对方每隔几小时换一次状态',1,720],['statusProb','到点后真的换状态的概率 %',0,100],['transferProb','对方主动转账概率 %',0,100],['transferAcceptProb','对方收下我转账的概率 %',0,100],['transferMin','对方处理我的转账最快（秒）',1,3600],['transferMax','对方处理我的转账最慢（秒）',1,3600],['transferAmtMin','对方转账金额最小（元）',1,99999],['transferAmtMax','对方转账金额最大（元）',1,99999]];
 const DEC=new Set([]);
 const SWITCHES=[['emojiMix','表情包 / Emoji 混合发送'],['spliceOn','启用拼字卡'],['readOn','启用已读不回'],['statusOn','对方状态字卡（关闭后不显示）'],['momentsOn','启用对方主动发布动态'],['transferOn','启用转账（总开关）']];
 const CFG_GROUPS=[
@@ -1774,6 +1797,7 @@ const CFG_GROUPS=[
   ['字卡回复',['minDelay','maxDelay','cardMin','cardMax','quoteProb','stickerProb','emojiProb']],
   ['拼字卡',['spliceOn','spliceProb','spliceMin','spliceMax']],
   ['已读不回',['readOn','readProb']],
+  ['贴表情',['reactProb']],
   ['拍一拍',['patProb']],
   ['状态',['statusOn','statusHours','statusProb']],
   ['打电话',['callProb','callRejectProb']],
@@ -1872,7 +1896,30 @@ function pickCards(ct,n){
   return out;
 }
 const refreshFor=ct=>{if(view==='chat'&&ct===cur()){paintHeader();render()}else if(view==='list')renderList()};
+const RX_THEM=['❤️','🥺','🥹','😭','🥰','😘','🫶','🤍','💗','👍','✨','🌹','🙈','😳','👀','😮','🤭','😆'];
+function maybeReact(ct){
+  const rr=rt(ct);clearTimeout(rr.rxTimer);
+  const pr=Number(ct.cfg&&ct.cfg.reactProb)||0;
+  if(pr<=0)return;
+  /* 等你这一段发完（停下几秒）再判定，每一段只判定一次 */
+  rr.rxTimer=setTimeout(()=>{
+    const ms=ct.msgs;let i=ms.length-1;
+    while(i>=0&&ms[i].mine&&ms[i].type!=='pat'&&ms[i].type!=='call')i--;
+    const seg=ms.slice(i+1);
+    if(!seg.length)return;
+    if(seg[0].rxRolled)return;
+    seg[0].rxRolled=true;
+    if(Math.random()*100>=pr){save();return}
+    const ok=seg.filter(m=>!m.react&&(!m.type||m.type==='emoji'||m.type==='voice'||m.type==='image'));
+    if(!ok.length){save();return}
+    const m=ok[Math.floor(Math.random()*ok.length)];
+    m.react={e:RX_THEM[Math.floor(Math.random()*RX_THEM.length)],by:'them',t:Date.now()};
+    if(view==='chat'&&ct===cur())render(true);
+    save();
+  },2500+Math.random()*3500);
+}
 function auto(ct){
+  maybeReact(ct);
   const r=rt(ct);clearTimeout(r.timer);
   if(!replyPool(ct).length)return;
   r.typing=true;refreshFor(ct);
@@ -2046,7 +2093,8 @@ function msgMenu(m,el){
   if(!m.type||m.type==='emoji')btns.push(['复制',()=>copyText(m.text)]);
   if(m.type==='voice'&&m.text)btns.push(['复制文字',()=>copyText(m.text)]);
   if(m.type!=='pat'&&m.type!=='call')btns.push(['引用',()=>{editing=null;quoted={mine:m.mine,text:String(prev(m)).slice(0,60)};setQ();ta.focus()}]);
-  if(m.mine&&!m.type)btns.push(['修改',()=>{quoted=null;editing=m;ta.value=m.text;fit();toggle();setQ();ta.focus()}]);
+  if(!m.type)btns.push(['修改',()=>{quoted=null;editing=m;ta.value=m.text;fit();toggle();setQ();ta.focus()}]);
+  if(m.type!=='pat'&&m.type!=='call')btns.push(['贴表情',()=>rxOpen(m,el)]);
   btns.push(['删除',()=>askYes('删除这条消息？',()=>{S.msgs=S.msgs.filter(x=>x!==m);render(true);save();toast('消息已删除')}),'danger']);
   const bar=$('popBar');bar.innerHTML='';
   btns.forEach(([t,fn,cls])=>{const b=h('button',cls||'',t);b.onclick=e=>{e.stopPropagation();if(Date.now()-popAt<250)return;closePop();fn()};bar.append(b)});
@@ -2067,6 +2115,44 @@ chatEl.addEventListener('touchstart',e=>{const x=rowMsg(e.target);if(!x)return;l
 chatEl.addEventListener('click',e=>{if(lpFired){lpFired=false;e.stopPropagation();e.preventDefault()}},true);
 chatEl.addEventListener('scroll',closePop,{passive:true});
 document.addEventListener('pointerdown',e=>{if(!$('pop').hidden&&!$('pop').contains(e.target))closePop()},true);
+
+/* ========== 给消息贴表情：点一下消息选 emoji，点已贴的表情可删除 ========== */
+const RX_LIST='❤️ 🥺 😭 🥹 😍 🥰 😘 😳 🤍 💗 💕 💘 🌹 🌸 ✨ 🔥 👍 👏 🙏 🫶 🤝 😮 😢 😡 🤔 😴 😎 🤗 🫠 🙈 🥳 💀 👀 💯 ✅ ❌ ❓ ❗ 🎉 🍀 🌙 ⭐ ☀️ 🌈 🐱 🐶 🐰 🧸 🍓 🍰 🍵 🎵 💤 💔 💢 😋 😏 🤭 😇 😆 🤣 😤 😩 🥲 😌'.split(' ');
+const rxp=document.createElement('div');rxp.id='rxp';rxp.hidden=true;document.body.append(rxp);
+const rxClose=()=>{rxp.hidden=true};
+function rxDel(m){askYes(m.react&&m.react.by==='them'?'删除对方贴的表情？':'删除这个表情？',()=>{delete m.react;render(true);save();toast('已删除表情')})}
+function rxSet(m,e){
+  rxClose();
+  if(m.react&&m.react.e===e){rxDel(m);return}
+  m.react={e,by:'me',t:Date.now()};toast('已贴 '+e+'，点一下表情可删除');
+  render(true);save();
+}
+function rxOpen(m,el){
+  rxp.innerHTML='';
+  const hd=document.createElement('div');hd.className='rxh';hd.textContent=m.react?'点同一个可删除，点别的会替换':'点一个贴在这条消息上';rxp.append(hd);
+  const g=document.createElement('div');g.className='rxg';
+  RX_LIST.forEach(x=>{const b=document.createElement('button');b.textContent=x;if(m.react&&m.react.e===x)b.className='on';b.onclick=ev=>{ev.stopPropagation();rxSet(m,x)};g.append(b)});
+  rxp.append(g);
+  rxp.hidden=false;
+  const r=el.getBoundingClientRect(),w=rxp.offsetWidth,ph=rxp.offsetHeight;
+  const above=r.top-ph-8>70;
+  let top=above?r.top-ph-8:r.bottom+8;top=Math.min(Math.max(top,70),innerHeight-ph-80);
+  const cx=r.left+r.width/2,left=Math.min(Math.max(cx-w/2,8),innerWidth-w-8);
+  rxp.style.left=left+'px';rxp.style.top=top+'px';
+}
+document.addEventListener('pointerdown',e=>{if(!rxp.hidden&&!rxp.contains(e.target))rxClose()},true);
+chatEl.addEventListener('scroll',rxClose,{passive:true});
+chatEl.addEventListener('click',e=>{
+  if(lpFired)return;
+  const t=e.target;
+  const rx=t.closest&&t.closest('.rx');
+  if(rx){const x=rowMsg(rx);if(x&&x.m.react){e.stopPropagation();rxDel(x.m)}return}
+  if(t.closest&&t.closest('button,a,img,input,textarea,.vplay,.vbars'))return;
+  const x=rowMsg(t);if(!x)return;
+  const m=x.m;if(m.type&&m.type!=='emoji'&&m.type!=='voice')return;
+  try{const sel=getSelection();if(sel&&String(sel).length)return}catch(_){}
+  e.stopPropagation();rxOpen(m,x.el);
+});
 
 /* ========== 表情包（和字卡库里的「表情包」是同一份数据） ========== */
 function readImg(file,max,q){
@@ -2184,14 +2270,14 @@ async function askNotify(){
   if(p!=='granted'){toast(p==='denied'?'通知权限被拒绝，请到 系统设置 → 通知 里打开':'尚未授予通知权限');return false}
   return true;
 }
-// 通知样式：标题 = 对方昵称；正文第一行「from 聊天ID」，第二行是消息内容；小图标 = 网站图标，不带大图
+// 通知样式：标题 = 对方昵称；正文只有消息内容（「from 应用名」由系统自带）；小图标 = 网站图标，不带大图
 async function notify(ct,text,tag,force){
   if(!force&&(!G.sys.notify||document.visibilityState==='visible'))return;
   if(!('Notification' in window)||Notification.permission!=='granted')return;
   try{
     const p=(ct&&ct.profile)||{};
     const title=String(p.name||'新消息');
-    const body=(p.uid?'from '+p.uid+'\n':'')+String(text||'你有一条新消息');
+    const body=String(text||'你有一条新消息');
     const icon=absUrl('icon-192.png?v=2');
     const opt={body,icon,badge:icon};
     if(tag){opt.tag=tag;opt.renotify=true}
@@ -2264,7 +2350,7 @@ function bgTab(body){
     toast('10 秒后对方会主动发一次，请现在锁屏');
     setTimeout(()=>{if(!replyPool(ct).length)notify(ct,'没有可用字卡，测试消息','test',true);else proactive(ct,true)},10000);
   });
-  w.append(h('div','hint','保活原理：循环播放一段 2 秒、听不见的静音音频，让系统把网页当成「正在播放音乐」。锁屏会出现播放卡片（封面是网站图标，标题是你在上面填的名称（默认「字卡聊天」），副标题「在线」），灵动岛左侧显示同一张图标；不会改动你的锁屏壁纸。新消息通过通知弹出：标题是对方昵称，第一行「from 聊天ID」，第二行是消息内容（聊天ID在右上角菜单里设置）。iOS 随时可能回收，不能保证一直在线；开着会多耗一点电，不用时记得关闭。'));
+  w.append(h('div','hint','保活原理：循环播放一段 2 秒、听不见的静音音频，让系统把网页当成「正在播放音乐」。锁屏会出现播放卡片（封面是网站图标，标题是你在上面填的名称（默认「字卡聊天」），副标题「在线」），灵动岛左侧显示同一张图标；不会改动你的锁屏壁纸。新消息通过通知弹出：标题是对方昵称，内容只有消息本身（「from 应用名」是系统自带的）。iOS 随时可能回收，不能保证一直在线；开着会多耗一点电，不用时记得关闭。'));
   body.append(w);
 }
 
@@ -4964,6 +5050,16 @@ html,body{overscroll-behavior:none}
 .m.voice .vtx{margin-top:7px;padding-top:7px;border-top:1px solid rgba(127,127,127,.3);font-size:14px;line-height:1.5;white-space:pre-wrap}
 .m.voice .vtx.none{opacity:.55;font-size:12.5px}
 .m.voice .mt{display:block;float:none;text-align:right;margin:2px 0 0}
+#mic.on{animation:micp 1.1s ease-in-out infinite}#mic.on svg{stroke:#e5484d}@keyframes micp{50%{opacity:.35}}
+.m .rx{position:absolute;bottom:-12px;min-width:22px;height:22px;padding:0 5px;box-sizing:border-box;border-radius:11px;background:var(--bg,#fff);border:1px solid var(--line,#ddd);box-shadow:0 1px 3px rgba(0,0,0,.18);font-style:normal;font-size:13px;line-height:20px;text-align:center;white-space:nowrap;cursor:pointer;z-index:2;-webkit-user-select:none;user-select:none}
+.r.mine .m .rx{left:-6px}.r.theirs .m .rx{right:-6px}
+#chat .r.hasrx{margin-bottom:14px!important}
+#rxp{position:fixed;z-index:61;width:min(304px,calc(100vw - 16px));background:var(--bg,#fff);color:var(--ink,#222);border:1px solid var(--line,#ddd);border-radius:14px;box-shadow:0 6px 22px rgba(0,0,0,.22);padding:8px 8px 6px}
+#rxp[hidden]{display:none}
+#rxp .rxh{font-size:11px;color:var(--mute,#8e8e93);padding:0 4px 6px}
+#rxp .rxg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;max-height:176px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#rxp .rxg button{border:0;background:none;font-size:22px;line-height:1;padding:7px 0;border-radius:9px}
+#rxp .rxg button.on{background:rgba(120,120,128,.18)}
 #vrec{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:rgba(0,0,0,.28);pointer-events:none}
 #vrec[hidden]{display:none}
 .vr-card{width:180px;padding:22px 16px 18px;border-radius:22px;background:rgba(30,30,32,.92);color:#fff;text-align:center}

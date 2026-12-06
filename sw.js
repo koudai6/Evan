@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zk-chat-pwa-v28-ncm';
+const CACHE_NAME = 'zk-chat-pwa-v32-react3';
 const APP_ICON = new URL('./icon-192.png?v=2', self.registration.scope).href;
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -23,15 +23,14 @@ self.addEventListener('fetch', event => {
     }).catch(() => caches.match('./index.html')));
   }
 });
-// 服务端推送（以后接真正的 Web Push 时用）：标题=昵称，正文=「from ID」+ 消息内容，无大图
+// 服务端推送（以后接真正的 Web Push 时用）：标题=昵称，正文=消息内容，无大图
 self.addEventListener('push', event => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; }
   catch (_) { data = { body: event.data ? event.data.text() : '你有一条新消息' }; }
   const title = data.nickname || data.name || data.title || '字卡聊天';
   const info = String(data.info || data.message || data.body || '你有一条新消息');
-  const from = data.from || data.uid || '';
-  const body = from && !info.startsWith('from ') ? `from ${from}\n${info}` : info;
+  const body = info;
   event.waitUntil(self.registration.showNotification(title, {
     body, icon: APP_ICON, badge: APP_ICON, tag: data.tag || undefined, data: { url: data.url || './' }
   }));
