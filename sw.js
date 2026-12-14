@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zk-chat-pwa-v32-react3';
+const CACHE_NAME = 'zk-chat-pwa-v33-update';
 const APP_ICON = new URL('./icon-192.png?v=2', self.registration.scope).href;
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -18,7 +18,7 @@ self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   if (req.mode === 'navigate') {
-    event.respondWith(fetch(req).then(res => {
+    event.respondWith(fetch(req,{cache:'no-store'}).then(res => {
       const copy = res.clone(); caches.open(CACHE_NAME).then(c => c.put('./index.html', copy)); return res;
     }).catch(() => caches.match('./index.html')));
   }
