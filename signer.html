@@ -1,0 +1,67 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>签码页</title>
+<style>:root{color-scheme:light dark;--bg:#f2f2f7;--c:#fff;--l:#d1d1d6}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--c:#1c1c1e;--l:#3a3a3c}}
+body{font-family:system-ui;max-width:420px;margin:0 auto;padding:16px;background:var(--bg)}h3{margin:24px 4px 8px}
+input,textarea,button{width:100%;box-sizing:border-box;padding:13px;margin:5px 0;font-size:16px;border-radius:14px;border:1px solid var(--l);background:var(--c)}
+button{border:0;background:#007aff;color:#fff;font-weight:600}
+#gen,#cp,#bk,#im,#cpo,#rv,#lb{background:var(--c);color:#007aff}
+#list div{background:var(--c);border-radius:14px;padding:12px;margin:8px 0;font-size:14px;word-break:break-all}#list button{margin:8px 0 0;padding:8px}</style>
+<h3>查账号</h3>
+<input id="q" placeholder="输入QQ号或设备码搜索"><div id="list"></div>
+<button id="rv">下载停用名单 revoke.json</button>
+<button id="lb">复制账号本备份</button>
+<h3>签激活码</h3>
+<input id="dev" placeholder="对方的设备码" autocapitalize="off">
+<input id="who" placeholder="对方QQ号/备注">
+<input id="days" type="number" value="30" placeholder="有效天数，0=永久">
+<button id="sign">签发</button><textarea id="out" rows="4" readonly></textarea><button id="cpo">复制激活码</button>
+<details><summary style="margin:24px 4px">一键生效设置</summary>
+<input id="repo" placeholder="网站仓库：用户名/仓库名" autocapitalize="off">
+<input id="tok" type="password" placeholder="GitHub 令牌">
+<button id="sv">保存并立即同步</button></details>
+<details><summary style="margin:24px 4px">我的密钥（备份/恢复）</summary>
+<button id="gen">生成密钥（只需一次）</button>
+<textarea id="pub" rows="4" readonly placeholder="公钥（可以发给别人）"></textarea><button id="cp">复制公钥</button>
+<button id="bk">复制私钥备份（绝不发给任何人，包括 AI）</button>
+<textarea id="imp" rows="2" placeholder="换手机时：把私钥备份粘到这里"></textarea><button id="im">恢复私钥</button>
+</details>
+<script>
+const $=i=>document.getElementById(i),K='my_signer_jwk',A={name:'ECDSA',namedCurve:'P-256'};
+const get=()=>{try{return JSON.parse(localStorage.getItem(K))}catch(e){return null}};
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+const show=()=>{const k=get();$('pub').value=k?JSON.stringify({kty:k.kty,crv:k.crv,x:k.x,y:k.y}):''};
+const copy=t=>t?navigator.clipboard.writeText(t).then(()=>alert('已复制'),()=>alert('复制失败，请长按文本框复制')):alert('还没有内容');
+$('gen').onclick=async()=>{if(get()&&!confirm('已有密钥。重新生成后旧激活码全部失效，确定？'))return;const p=await crypto.subtle.generateKey(A,true,['sign','verify']);localStorage.setItem(K,JSON.stringify(await crypto.subtle.exportKey('jwk',p.privateKey)));show()};
+$('cp').onclick=()=>copy($('pub').value);
+$('bk').onclick=()=>copy(localStorage.getItem(K));
+$('im').onclick=async()=>{try{const k=JSON.parse($('imp').value);await crypto.subtle.importKey('jwk',k,A,true,['sign']);localStorage.setItem(K,JSON.stringify(k));$('imp').value='';show();alert('已恢复')}catch(e){alert('内容不对')}};
+$('sign').onclick=async()=>{const k=get(),d=$('dev').value.trim(),n=+$('days').value;if(!k)return alert('先生成密钥');if(!d)return alert('填设备码');if(!$('who').value.trim())return alert('填QQ号或备注');
+const e=n>0?Date.now()+n*864e5:0,key=await crypto.subtle.importKey('jwk',k,A,false,['sign']);
+const s=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,new TextEncoder().encode(d+'|'+e));$('out').value=e+'.'+b64(s);const l=led(),old=l.find(x=>x.d===d);save([{w:$('who').value.trim(),d,e,off:old&&!old.del?old.off:false},...l.filter(x=>x.d!==d)])};
+$('cpo').onclick=()=>copy($('out').value);
+const L='my_signer_ledger';
+function led(){try{return JSON.parse(localStorage.getItem(L))||[]}catch(e){return[]}}
+function save(l){localStorage.setItem(L,JSON.stringify(l));draw()}
+function draw(){const q=$('q').value.trim().toLowerCase();$('list').textContent='';
+led().filter(x=>!x.del&&(x.w+x.d).toLowerCase().includes(q)).forEach(x=>{const div=document.createElement('div'),b=document.createElement('button');
+div.textContent=x.w+' · '+x.d+' · '+(x.e?'到期 '+new Date(x.e).toLocaleDateString():'永久')+(x.off?' · 已停用':'');
+b.textContent=x.off?'恢复':'停用';b.onclick=()=>{save(led().map(y=>y.d===x.d?{...y,off:!y.off}:y));publish()};
+const r=document.createElement('button');r.textContent='删除';r.style.background='#ff3b30';
+r.onclick=()=>{if(!confirm('删除 '+x.w+'？对方的激活码会一起停用'))return;save(led().map(y=>y.d===x.d?{...y,off:true,del:true}:y));publish()};
+div.append(b,r);$('list').append(div)})}
+$('q').oninput=draw;
+$('rv').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(led().filter(x=>x.off).map(x=>x.d))],{type:'application/json'}));a.download='revoke.json';a.click()};
+$('lb').onclick=()=>copy(JSON.stringify(led()));
+const R='my_gh_repo',T='my_gh_token';
+async function publish(){const repo=localStorage.getItem(R),tok=localStorage.getItem(T);
+if(!repo||!tok)return alert('还没设置一键生效：请在下面设置，或下载 revoke.json 手动上传');
+const url='https://api.github.com/repos/'+repo+'/contents/revoke.json',h={Authorization:'Bearer '+tok,Accept:'application/vnd.github+json'};
+try{const g=await fetch(url,{headers:h,cache:'no-store'});if(!g.ok&&g.status!==404)throw g.status;
+const sha=g.ok?(await g.json()).sha:undefined;
+const r=await fetch(url,{method:'PUT',headers:h,body:JSON.stringify({message:'update revoke',sha,content:btoa(JSON.stringify(led().filter(x=>x.off).map(x=>x.d)))})});
+if(!r.ok)throw r.status;alert('已同步，一两分钟后生效')}catch(e){alert('同步失败（'+(e.message||e)+'）。检查仓库名和令牌权限，再点“保存并立即同步”')}}
+$('repo').value=localStorage.getItem(R)||location.hostname.split('.')[0]+'/'+(location.pathname.split('/')[1]||'');
+$('sv').onclick=()=>{const r=$('repo').value.trim(),t=$('tok').value.trim()||localStorage.getItem(T);if(!r||!t)return alert('仓库名和令牌都要填');localStorage.setItem(R,r);localStorage.setItem(T,t);$('tok').value='';publish()};
+show();draw();
+</script></html>
