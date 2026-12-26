@@ -1745,14 +1745,19 @@ function pickFile(max,q,cb){
     rd.readAsDataURL(file)};
   f.click();
 }
-const setImg=(key,max)=>pickFile(max,.9,u=>{S.profile[key]=u;paintHeader();render();paintBg();save()});
+const setImg=(key,max)=>pickFile(max,.9,u=>{S.profile[key]=u;paintHeader();render();paintBg();save();toast(key==='bg'?'聊天背景已更换':'头像已更新')});
 $('pickAv').onclick=()=>setImg('avatar',320);$('pickMy').onclick=()=>setImg('myAvatar',320);
 $('pickBg').onclick=()=>setImg('bg',1280);
-$('rstBg').onclick=()=>{S.profile.bg='';paintBg();save()};
+$('rstBg').onclick=()=>{S.profile.bg='';paintBg();save();toast('已恢复默认背景')};
 function paintBg(){
-  const a=$('app'),bg=S.profile.bg;
-  a.style.backgroundImage=bg?'linear-gradient(var(--veil),var(--veil)),url("'+bg+'")':'';
-  a.style.backgroundSize=bg?'cover':'';a.style.backgroundPosition=bg?'center':'';
+  const a=$('app'),chat=$('chat'),bg=S.profile&&S.profile.bg;
+  const image=bg?'linear-gradient(var(--veil),var(--veil)),url("'+bg+'")':'none';
+  /* 用 important 覆盖后续主题样式对 .app 背景图的清除规则 */
+  a.style.setProperty('background-image',image,'important');
+  a.style.setProperty('background-size',bg?'cover':'auto','important');
+  a.style.setProperty('background-position',bg?'center center':'initial','important');
+  a.style.setProperty('background-repeat',bg?'no-repeat':'repeat','important');
+  if(chat)chat.style.setProperty('background','transparent','important');
 }
 let tt;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1600)}
 
