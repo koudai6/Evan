@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-touch-fullscreen" content="yes">
 <title>字卡聊天</title>
-<meta name="app-build" content="20261227-v6">
+<meta name="app-build" content="20261227-v6.1">
 <style>
 :root{--blue:#171717;--gray:#e9e9eb;--bm:#171717;--bmc:#fff;--bt:#e9e9eb;--btc:#000;--bg:#fff;--ink:#000;--mute:#8e8e93;--line:#d8d8dc;--glow:rgba(0,0,0,.07);--veil:rgba(255,255,255,.4)}
 @media(prefers-color-scheme:dark){:root{--gray:#262629;--bt:#262629;--btc:#fff;--bg:#000;--ink:#fff;--line:#3a3a3e;--glow:rgba(255,255,255,.05);--veil:rgba(0,0,0,.4)}}
@@ -1750,14 +1750,18 @@ $('pickAv').onclick=()=>setImg('avatar',320);$('pickMy').onclick=()=>setImg('myA
 $('pickBg').onclick=()=>setImg('bg',1280);
 $('rstBg').onclick=()=>{S.profile.bg='';paintBg();save();toast('已恢复默认背景')};
 function paintBg(){
-  const a=$('app'),chat=$('chat'),bg=S.profile&&S.profile.bg;
+  const a=$('app'),chat=$('chat'),bar=document.querySelector('#app .bar'),head=document.querySelector('#app header'),bg=S.profile&&S.profile.bg;
   const image=bg?'linear-gradient(var(--veil),var(--veil)),url("'+bg+'")':'none';
-  /* 用 important 覆盖后续主题样式对 .app 背景图的清除规则 */
+  /* 背景统一放在聊天主容器上；内部区域透明，避免白色底层遮住图片 */
   a.style.setProperty('background-image',image,'important');
   a.style.setProperty('background-size',bg?'cover':'auto','important');
   a.style.setProperty('background-position',bg?'center center':'initial','important');
   a.style.setProperty('background-repeat',bg?'no-repeat':'repeat','important');
-  if(chat)chat.style.setProperty('background','transparent','important');
+  [chat,bar,head].forEach(el=>{
+    if(!el)return;
+    el.style.setProperty('background-color','transparent','important');
+    el.style.setProperty('background-image','none','important');
+  });
 }
 let tt;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1600)}
 
@@ -4309,7 +4313,7 @@ $('ltT').onclick=()=>{const s=sg();if(!s)return;let a,b2;
   }));
   checkMoments();G.contacts.forEach(statusTick);
   if(G.sys.keepAlive){toast('点一下屏幕恢复后台保活');document.addEventListener('pointerdown',()=>{startKeep()},{once:true,capture:true})}
-  if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js?v=6',{updateViaCache:'none'}).catch(()=>{});
+  if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js?v=6.1',{updateViaCache:'none'}).catch(()=>{});
 })();
 })();
 </script>
