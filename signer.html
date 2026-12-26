@@ -6,16 +6,16 @@ body{font-family:system-ui;max-width:420px;margin:0 auto;padding:16px;background
 input,textarea,button{width:100%;box-sizing:border-box;padding:13px;margin:5px 0;font-size:16px;border-radius:14px;border:1px solid var(--l);background:var(--c)}
 button{border:0;background:#007aff;color:#fff;font-weight:600}
 #gen,#cp,#bk,#im,#cpo,#rv,#lb{background:var(--c);color:#007aff}
-#list div{background:var(--c);border-radius:14px;padding:12px;margin:8px 0;font-size:14px;word-break:break-all}#list button{margin:8px 0 0;padding:8px}</style>
-<h3>查账号</h3>
+summary{font-weight:700;font-size:18px;padding:12px 4px;cursor:pointer}#list div{background:var(--c);border-radius:14px;padding:12px;margin:8px 0;font-size:14px;word-break:break-all}#list button{margin:8px 0 0;padding:8px}</style>
+<details><summary id="sum">账号列表</summary>
 <input id="q" placeholder="输入QQ号或设备码搜索"><div id="list"></div>
 <button id="rv">下载停用名单 revoke.json</button>
 <button id="lb">复制账号本备份</button>
+</details>
 <h3>签激活码</h3>
-<input id="dev" placeholder="对方的设备码" autocapitalize="off">
-<input id="who" placeholder="对方QQ号/备注">
+<textarea id="dev" rows="5" autocapitalize="off" placeholder="一行一个：设备码 QQ号/备注&#10;可以一次粘贴很多行"></textarea>
 <input id="days" type="number" value="30" placeholder="有效天数，0=永久">
-<button id="sign">签发</button><textarea id="out" rows="4" readonly></textarea><button id="cpo">复制激活码</button>
+<button id="sign">一键签发</button><textarea id="out" rows="4" readonly></textarea><button id="cpo">复制激活码</button>
 <details><summary style="margin:24px 4px">一键生效设置</summary>
 <input id="repo" placeholder="网站仓库：用户名/仓库名" autocapitalize="off">
 <input id="tok" type="password" placeholder="GitHub 令牌">
@@ -36,14 +36,17 @@ $('gen').onclick=async()=>{if(get()&&!confirm('已有密钥。重新生成后旧
 $('cp').onclick=()=>copy($('pub').value);
 $('bk').onclick=()=>copy(localStorage.getItem(K));
 $('im').onclick=async()=>{try{const k=JSON.parse($('imp').value);await crypto.subtle.importKey('jwk',k,A,true,['sign']);localStorage.setItem(K,JSON.stringify(k));$('imp').value='';show();alert('已恢复')}catch(e){alert('内容不对')}};
-$('sign').onclick=async()=>{const k=get(),d=$('dev').value.trim(),n=+$('days').value;if(!k)return alert('先生成密钥');if(!d)return alert('填设备码');if(!$('who').value.trim())return alert('填QQ号或备注');
-const e=n>0?Date.now()+n*864e5:0,key=await crypto.subtle.importKey('jwk',k,A,false,['sign']);
-const s=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,new TextEncoder().encode(d+'|'+e));$('out').value=e+'.'+b64(s);const l=led(),old=l.find(x=>x.d===d);save([{w:$('who').value.trim(),d,e,off:old&&!old.del?old.off:false},...l.filter(x=>x.d!==d)])};
+$('sign').onclick=async()=>{const k=get(),n=+$('days').value;if(!k)return alert('先生成密钥');
+const items=new Map(),bad=[];$('dev').value.split('\n').map(t=>t.trim()).filter(Boolean).forEach(t=>{const m=t.match(/D[0-9a-f]{12}(?![0-9a-z])/i),w=m?t.replace(m[0],'').replace(/^[\s,，:：|]+|[\s,，:：|]+$/g,''):'';if(m&&w)items.set(m[0].toUpperCase(),w);else bad.push(t)});
+if(bad.length)return alert('这几行缺设备码或备注，先改一下：\n'+bad.join('\n'));if(!items.size)return alert('填设备码和备注');
+const e=n>0?Date.now()+n*864e5:0,key=await crypto.subtle.importKey('jwk',k,A,false,['sign']);let l=led();const res=[];
+for(const[d,w]of items){const code=e+'.'+b64(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,new TextEncoder().encode(d+'|'+e)));const old=l.find(x=>x.d===d);l=[{w,d,e,off:old&&!old.del?old.off:false},...l.filter(x=>x.d!==d)];res.push({w,d,code})}
+save(l);$('out').value=res.length===1?res[0].code:res.map(r=>r.w+' '+r.d+'\n'+r.code).join('\n\n');if(res.length>1)alert('已签发 '+res.length+' 个')};
 $('cpo').onclick=()=>copy($('out').value);
 const L='my_signer_ledger';
 function led(){try{return JSON.parse(localStorage.getItem(L))||[]}catch(e){return[]}}
 function save(l){localStorage.setItem(L,JSON.stringify(l));draw()}
-function draw(){const q=$('q').value.trim().toLowerCase();$('list').textContent='';
+function draw(){const q=$('q').value.trim().toLowerCase();$('list').textContent='';$('sum').textContent='账号列表（'+led().filter(x=>!x.del).length+'）';
 led().filter(x=>!x.del&&(x.w+x.d).toLowerCase().includes(q)).forEach(x=>{const div=document.createElement('div'),b=document.createElement('button');
 div.textContent=x.w+' · '+x.d+' · '+(x.e?'到期 '+new Date(x.e).toLocaleDateString():'永久')+(x.off?' · 已停用':'');
 b.textContent=x.off?'恢复':'停用';b.onclick=()=>{save(led().map(y=>y.d===x.d?{...y,off:!y.off}:y));publish()};
