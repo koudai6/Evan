@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-touch-fullscreen" content="yes">
 <title>字卡聊天</title>
-<meta name="app-build" content="20261214-b">
+<meta name="app-build" content="20261227-a">
 <style>
 :root{--blue:#171717;--gray:#e9e9eb;--bm:#171717;--bmc:#fff;--bt:#e9e9eb;--btc:#000;--bg:#fff;--ink:#000;--mute:#8e8e93;--line:#d8d8dc;--glow:rgba(0,0,0,.07);--veil:rgba(255,255,255,.4)}
 @media(prefers-color-scheme:dark){:root{--gray:#262629;--bt:#262629;--btc:#fff;--bg:#000;--ink:#fff;--line:#3a3a3e;--glow:rgba(255,255,255,.05);--veil:rgba(0,0,0,.4)}}
@@ -4980,18 +4980,20 @@ $('trList').onclick=()=>showHist();
 html:root:root body #app header #back{display:block!important;grid-column:1;grid-row:1;justify-self:start;align-self:center}
 html.cs-ref:root body #app header #back{position:absolute!important;left:14px;top:12px}</style>
 <style>
-#gate{position:fixed;inset:0;z-index:2147483647;display:flex;overflow:auto;padding:24px;box-sizing:border-box;font-family:system-ui;background:#f2f2f7;color:#1c1c1e}
-#gate .card{margin:auto;width:100%;max-width:340px;background:#fff;border-radius:24px;padding:28px 22px;text-align:center;box-shadow:0 8px 30px #0001;display:flex;flex-direction:column;gap:12px}
-#gate h2{margin:0;font-size:22px}#gate small{color:#8e8e93;font-size:13px}
-#gate #gDev{font:600 19px ui-monospace,monospace;letter-spacing:1px;user-select:all;-webkit-user-select:all}
-#gate .box{background:#f2f2f7;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
-#gate textarea{border:1px solid #d1d1d6;border-radius:14px;padding:12px;font-size:16px;resize:none;background:transparent;color:inherit;user-select:text;-webkit-user-select:text}
-#gate button{border:0;border-radius:14px;padding:13px;font-size:16px;font-weight:600;background:#007aff;color:#fff}
-#gate #gCopy{background:none;color:#007aff;padding:4px;font-size:14px}
-#gate #gMsg{color:#ff3b30;font-size:13px;min-height:1em}
-@media(prefers-color-scheme:dark){#gate{background:#000;color:#f2f2f7}#gate .card{background:#1c1c1e}#gate .box{background:#2c2c2e}#gate textarea{border-color:#3a3a3c}}
+#gate{position:fixed;inset:0;z-index:2147483647;display:flex;overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 24px) 28px calc(env(safe-area-inset-bottom,0px) + 24px);box-sizing:border-box;color-scheme:light;font-family:"Songti SC","Noto Serif SC",STSong,serif;color:#5a3d46;background:radial-gradient(circle at 85% 0%,#fdeaf0 0,transparent 55%),radial-gradient(circle at 0% 100%,#fef2f5 0,transparent 50%),#fffdfd}
+#gate .card{margin:auto;width:100%;max-width:330px;text-align:center;display:flex;flex-direction:column;gap:14px}
+#gate h2{margin:0;font:600 34px/1.1 -apple-system,"Helvetica Neue",sans-serif;letter-spacing:-1px}
+#gate small{color:#ad8a95;font-size:13px;letter-spacing:1px}
+#gate .box{margin-top:18px;background:#ffffffb8;border:1px solid #fae3e9;border-radius:22px;padding:18px 14px 10px;display:flex;flex-direction:column;gap:8px;box-shadow:0 14px 36px #eeb0c11f}
+#gate #gDev{font:500 20px -apple-system,sans-serif;letter-spacing:2px;user-select:all;-webkit-user-select:all}
+#gate textarea{border:1px solid #f8dde5;border-radius:18px;padding:14px;font:16px/1.5 -apple-system,sans-serif;resize:none;background:#fff;color:inherit;outline:0;user-select:text;-webkit-user-select:text}
+#gate textarea:focus{border-color:#eeb0c1;box-shadow:0 0 0 3px #fce8ee}
+#gate textarea::placeholder{color:#c6a6b0}
+#gate button{border:0;border-radius:99px;padding:15px;font-family:inherit;font-size:17px;font-weight:600;letter-spacing:6px;text-indent:6px;background:#eeb0c1;color:#6b3d4a;box-shadow:0 8px 20px #eeb0c140}
+#gate #gCopy{background:none;box-shadow:none;color:#c97f94;padding:6px;font-size:14px;letter-spacing:1px;text-indent:0}
+#gate #gMsg{color:#b8385a;font-size:13px;min-height:1em}
 </style>
-<div id="gate"><div class="card"><h2>欢迎使用</h2><small>把设备码发给作者，换取激活码</small>
+<div id="gate"><div class="card"><h2>ievan字卡</h2><small>把设备码发给作者，换取激活码</small>
 <div class="box"><small>我的设备码</small><div id="gDev"></div><button id="gCopy">复制设备码</button></div>
 <textarea id="gIn" rows="3" placeholder="在这里粘贴激活码"></textarea><button id="gOk">激活</button>
 <div id="gMsg"></div><small>免费使用，禁止二传、转卖</small></div></div>
