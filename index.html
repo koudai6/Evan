@@ -5013,6 +5013,24 @@ const saved=get('gate_code');if(saved){if(get('gate_off')!=='1')$('gate').style.
 setInterval(()=>{const c=get('gate_code');if(c)run(c)},60000);
 })();
 </script>
+<style id="press-fb">
+.pressing{scale:.94;filter:brightness(.85);transition:scale .08s,filter .08s!important}
+button{-webkit-tap-highlight-color:transparent}
+</style>
+<script id="press-fb-js">
+(()=>{let el=null,t0=0,x=0,y=0;
+const find=n=>{if(!(n instanceof Element)||n.closest('input,textarea,select'))return null;
+let b=n.closest('button,[role=button]');
+if(!b){for(let p=n;p&&p!==document.body;p=p.parentElement){if(p.onclick||getComputedStyle(p).cursor==='pointer'){b=p;break}}}
+if(!b||b.disabled)return null;
+const r=b.getBoundingClientRect();return r.width>innerWidth*.9&&r.height>160?null:b};
+const up=now=>{const e=el;if(!e)return;el=null;setTimeout(()=>e.classList.remove('pressing'),now?0:Math.max(0,120-(Date.now()-t0)))};
+addEventListener('pointerdown',e=>{up(true);el=find(e.target);if(el){t0=Date.now();x=e.clientX;y=e.clientY;el.classList.add('pressing')}},true);
+addEventListener('pointermove',e=>{if(el&&Math.hypot(e.clientX-x,e.clientY-y)>10)up(true)},true);
+addEventListener('pointerup',()=>up(),true);
+addEventListener('pointercancel',()=>up(true),true);
+})();
+</script>
 </body>
 </html>
 
